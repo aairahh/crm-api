@@ -1,0 +1,30 @@
+{
+  "id": "demoCrmApi000001",
+  "name": "CRM API (demo)",
+  "nodes": [
+    {"id": "note", "name": "Note", "type": "n8n-nodes-base.stickyNote", "typeVersion": 1, "position": [-40, -220], "parameters": {"content": "## POST /webhook/crm-demo\n`{\"key\": \"demo-key\", \"action\": \"list\"}`\nActions: list, get, update. Only a hash of the key is stored. **Change the key before real use.**", "width": 420, "height": 160}},
+    {"id": "crm-webhook", "name": "CRM webhook", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0], "parameters": {"httpMethod": "POST", "path": "crm-demo", "responseMode": "responseNode", "options": {}}, "webhookId": "crm-demo"},
+    {"id": "parse-request", "name": "Parse request", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [200, 0], "parameters": {"jsCode": "const { key = '', action = '', phone = '', status = '' } = $json.body ?? {};\nreturn [{ json: { key: String(key), action, phone: String(phone), status } }];"}},
+    {"id": "hash-key", "name": "Hash key", "type": "n8n-nodes-base.crypto", "typeVersion": 1, "position": [400, 0], "parameters": {"action": "hash", "type": "SHA256", "value": "={{ $json.key }}", "dataPropertyName": "keyHash"}},
+    {"id": "route-action", "name": "Route action", "type": "n8n-nodes-base.switch", "typeVersion": 3.2, "position": [600, 0], "parameters": {"mode": "expression", "numberOutputs": 5, "output": "={{ $json.keyHash !== 'c48a01f49fd0f2cc404bc3cbbc80e91457a3d41bb429a695243de4c61794155c' ? 3 : ({ list: 0, get: 1, update: 2 }[$json.action] ?? 4) }}"}},
+    {"id": "list-leads", "name": "List leads", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [840, -320], "parameters": {"jsCode": "// Made-up leads, kept in the workflow's own storage. Use a sheet or database in real life.\nconst store = $getWorkflowStaticData('global');\nstore.leads ??= [\n  { phone: '910000000001', name: 'Asha Demo', level: 'HOT', status: 'New' },\n  { phone: '910000000002', name: 'Ravi Demo', level: 'WARM', status: 'Contacted' },\n];\nreturn [{ json: { code: 200, body: { ok: true, count: store.leads.length, leads: store.leads } } }];"}},
+    {"id": "get-lead", "name": "Get lead", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [840, -160], "parameters": {"jsCode": "// Made-up leads, kept in the workflow's own storage. Use a sheet or database in real life.\nconst store = $getWorkflowStaticData('global');\nstore.leads ??= [\n  { phone: '910000000001', name: 'Asha Demo', level: 'HOT', status: 'New' },\n  { phone: '910000000002', name: 'Ravi Demo', level: 'WARM', status: 'Contacted' },\n];\nconst lead = store.leads.find((l) => l.phone === $json.phone);\nreturn [{ json: lead ? { code: 200, body: { ok: true, lead } } : { code: 404, body: { ok: false, error: 'lead not found' } } }];"}},
+    {"id": "update-lead", "name": "Update lead", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [840, 0], "parameters": {"jsCode": "// Made-up leads, kept in the workflow's own storage. Use a sheet or database in real life.\nconst store = $getWorkflowStaticData('global');\nstore.leads ??= [\n  { phone: '910000000001', name: 'Asha Demo', level: 'HOT', status: 'New' },\n  { phone: '910000000002', name: 'Ravi Demo', level: 'WARM', status: 'Contacted' },\n];\nconst ALLOWED = ['New', 'Contacted', 'Visit booked', 'Closed'];\nconst lead = store.leads.find((l) => l.phone === $json.phone);\nif (!lead) return [{ json: { code: 404, body: { ok: false, error: 'lead not found' } } }];\nif (!ALLOWED.includes($json.status)) return [{ json: { code: 400, body: { ok: false, error: 'status not allowed' } } }];\nlead.status = $json.status;\nreturn [{ json: { code: 200, body: { ok: true, lead } } }];"}},
+    {"id": "wrong-key", "name": "Wrong key", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [840, 160], "parameters": {"jsCode": "return [{ json: { code: 401, body: { ok: false, error: 'wrong key' } } }];"}},
+    {"id": "unknown-action", "name": "Unknown action", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [840, 320], "parameters": {"jsCode": "return [{ json: { code: 400, body: { ok: false, error: 'unknown action' } } }];"}},
+    {"id": "respond", "name": "Respond", "type": "n8n-nodes-base.respondToWebhook", "typeVersion": 1.1, "position": [1080, 0], "parameters": {"respondWith": "json", "responseBody": "={{ $json.body }}", "options": {"responseCode": "={{ $json.code }}"}}}
+  ],
+  "connections": {
+    "CRM webhook": {"main": [[{"node": "Parse request", "type": "main", "index": 0}]]},
+    "Parse request": {"main": [[{"node": "Hash key", "type": "main", "index": 0}]]},
+    "Hash key": {"main": [[{"node": "Route action", "type": "main", "index": 0}]]},
+    "Route action": {"main": [[{"node": "List leads", "type": "main", "index": 0}], [{"node": "Get lead", "type": "main", "index": 0}], [{"node": "Update lead", "type": "main", "index": 0}], [{"node": "Wrong key", "type": "main", "index": 0}], [{"node": "Unknown action", "type": "main", "index": 0}]]},
+    "List leads": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]},
+    "Get lead": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]},
+    "Update lead": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]},
+    "Wrong key": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]},
+    "Unknown action": {"main": [[{"node": "Respond", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}
