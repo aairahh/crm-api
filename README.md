@@ -33,6 +33,19 @@ The demo passed seven web requests in a local n8n:
 | Wrong key | 401 |
 | Unknown action | 400 |
 
+## Code
+
+| File | What it does |
+| --- | --- |
+| [workflow.json](workflow.json) | The n8n workflow, ready to import |
+| [crm_api.py](crm_api.py) | The same API as a small Python server |
+| [test_crm_api.py](test_crm_api.py) | Tests |
+
+```bash
+python crm_api.py
+python -m unittest
+```
+
 ## Try it
 
 1. In n8n, choose **Import from file** and select `workflow.json`.
