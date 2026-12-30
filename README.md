@@ -2,6 +2,8 @@
 
 A small web API, built in n8n, that lets a sales dashboard list leads, open one lead and update its status. In the live system, a Lovable dashboard uses an API like this one.
 
+**Recording of the live workflows (57 seconds):** https://drive.google.com/file/d/1QkWl4fH8sqKmU0Cq-NaUB4GLeeg2d5Y2/view
+
 ## How it works
 
 ```mermaid
